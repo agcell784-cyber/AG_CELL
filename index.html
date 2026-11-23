@@ -168,8 +168,7 @@ function deviceForm(d={}){
       <div><label>Color</label><input id="f_color" value="${esc(d.color||"")}"></div>
       <div><label>Tipo de bloqueo</label>
         <select id="f_lock" onchange="togglePatternInput()">
-          ${["Ninguno","PIN","Patrón","Contraseña","Cuenta Google","Cuenta Apple"].map(x=>`<option ${d.lock_type===x?"selected":""}>${x}</option>`).join("")}
-        </select>
+         ${["Ninguno","PIN","Patrón","Contraseña","Cuenta Google","Cuenta Apple","Cuenta MI","Por pago"].map(x=>`<option ${d.lock_type===x?"selected":""}>${x}</option>`).join("")}
       </div>
       <div><label>Estado físico</label><textarea id="f_condition">${esc(d.condition||"")}</textarea></div>
       <div><label>Trabajo solicitado</label><textarea id="f_work">${esc(d.work||"")}</textarea></div>
