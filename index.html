@@ -1541,20 +1541,11 @@ async function deleteInventory(id){
 }
 
 
+
+
 function cashView(){
-  const inc=state.cash
-    .filter(x=>x.type==="income")
-    .reduce((a,x)=>a+Number(x.value),0);
-
-  const exp=state.cash
-    .filter(x=>x.type==="expense")
-    .reduce((a,x)=>a+Number(x.value),0);
-
-  const costs=(state.repairCosts||[])
-    .reduce((a,x)=>a+Number(x.quantity||0)*Number(x.unit_cost||0),0);
-
-  const totalExpenses=exp+costs;
-  const balance=inc-totalExpenses;
+  const inc=state.cash.filter(x=>x.type==="income").reduce((a,x)=>a+Number(x.value),0);
+  const exp=state.cash.filter(x=>x.type==="expense").reduce((a,x)=>a+Number(x.value),0);
 
   $("main").innerHTML=`
     <div class="card">
@@ -1565,22 +1556,12 @@ function cashView(){
           <button class="danger" onclick="newCash('expense')">+ Gasto</button>
         </div>
       </div>
-
-      <p>Ingresos recibidos: <b>${money(inc)}</b></p>
-      <p>Costos de reparación: <b>${money(costs)}</b></p>
-      <p>Otros gastos: <b>${money(exp)}</b></p>
-      <p>Gastos totales: <b>${money(totalExpenses)}</b></p>
-      <p>Balance real: <b>${money(balance)}</b></p>
+      <p>Ingresos: <b>${money(inc)}</b> · Gastos: <b>${money(exp)}</b> · Balance: <b>${money(inc-exp)}</b></p>
     </div>
-
     <div class="card scroll">
-      <h3>Movimientos de dinero</h3>
       <table>
         <thead>
-          <tr>
-            <th>Fecha</th><th>Tipo</th><th>Valor</th>
-            <th>Método</th><th>Concepto</th><th>Acción</th>
-          </tr>
+          <tr><th>Fecha</th><th>Tipo</th><th>Valor</th><th>Método</th><th>Concepto</th><th>Acción</th></tr>
         </thead>
         <tbody>
           ${state.cash.map(x=>`
@@ -1590,50 +1571,14 @@ function cashView(){
               <td>${money(x.value)}</td>
               <td>${esc(x.method)}</td>
               <td>${esc(x.concept)}</td>
-              <td>
-                <button class="danger" onclick="deleteCash('${x.id}')">Eliminar</button>
-              </td>
+              <td><button class="danger" onclick="deleteCash('${x.id}')">Eliminar</button></td>
             </tr>
           `).join("")||"<tr><td colspan=6>No hay movimientos.</td></tr>"}
-        </tbody>
-      </table>
-    </div>
-
-    <div class="card scroll">
-      <h3>Detalle de costos de reparación</h3>
-      <table>
-        <thead>
-          <tr>
-            <th>Equipo</th><th>Concepto</th>
-            <th>Cantidad</th><th>Costo unitario</th><th>Total</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${(state.repairCosts||[]).map(x=>{
-            const d=state.devices.find(v=>v.id===x.device_id)||{};
-            const qty=Number(x.quantity||0);
-            const unit=Number(x.unit_cost||0);
-            return `
-              <tr>
-                <td>${esc(d.customer_name||"Cliente")} - ${esc(d.model||"Equipo")}</td>
-                <td>${esc(x.description||"Costo")}</td>
-                <td>${qty}</td>
-                <td>${money(unit)}</td>
-                <td>${money(qty*unit)}</td>
-              </tr>
-            `;
-          }).join("")||"<tr><td colspan=5>No hay costos registrados.</td></tr>"}
         </tbody>
       </table>
     </div>`;
 }
 
-async function deleteCash(id){
-  const movimiento=state.cash.find(x=>x.id===id);
-  if(!movimiento){
-    toast("No se encontró el movimiento",true);
-    return;
-  }
 
   if(!confirm("¿Eliminar este movimiento de Caja? Esta acción cambiará el balance. Continúa solo si el registro es incorrecto o de prueba.")){
     return;
