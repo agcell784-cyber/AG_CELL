@@ -102,10 +102,13 @@ const profit=inc-costs-exp;
         <b>${money(profit)}</b>
       </div>
 
-      <div class="card stat">
-        <small>Órdenes activas</small>
-        <b>${active}</b>
-      </div>
+     <div class="card stat" 
+     onclick="state.tab='ordenes';render()"
+     style="cursor:pointer">
+  <small>Órdenes activas</small>
+  <b>${active}</b>
+  <small class="muted">Toca aquí para ver los equipos pendientes</small>
+</div>
     </div>
 
     <div class="two">
