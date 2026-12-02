@@ -171,7 +171,12 @@ function deviceForm(d={}){
          ${["Ninguno","PIN","Patrón","Contraseña","Cuenta Google","Cuenta Apple","Cuenta MI","Por pago"].map(x=>`<option ${d.lock_type===x?"selected":""}>${x}</option>`).join("")}
       </div>
       <div><label>Estado físico</label><textarea id="f_condition">${esc(d.condition||"")}</textarea></div>
-      <div><label>Trabajo solicitado</label><textarea id="f_work">${esc(d.work||"")}</textarea></div>
+      <div>
+  <label>Trabajo a realizar</label>
+  <select id="f_work">
+    ${["","Cambio de pantalla","Cambio de batería","Cambio de pin de carga","Desbloqueo","Reparación de software","Mantenimiento","Otro"].map(x=>`<option value="${x}" ${d.work===x?"selected":""}>${x||"Seleccionar trabajo"}</option>`).join("")}
+  </select>
+</div>
       <div class="full"><label>Observaciones</label><textarea id="f_obs">${esc(d.obs||"")}</textarea></div>
       <div class="full"><label>PIN, patrón o contraseña del equipo (solo con autorización del cliente)</label><input id="f_secret" type="password" autocomplete="off" placeholder="PIN o contraseña; para patrón, dibújalo abajo"><div id="patternWrap" class="hidden"><label>Dibuja el patrón uniendo los puntos</label><canvas id="patternCanvas" width="300" height="300" style="width:min(100%,300px);height:auto;border:1px solid #d1d5db;border-radius:14px;background:#f9fafb;touch-action:none"></canvas><div class="actions"><button type="button" class="ghost" onclick="clearPattern()">Borrar patrón</button></div><p class="small muted">Se guarda cifrado. Pide permiso al cliente y elimina el acceso cuando ya no sea necesario.</p></div></div>
       <div><label>Precio del trabajo (COP)</label><input id="f_price" type="number" min="0" value="${d.total??0}"></div>
