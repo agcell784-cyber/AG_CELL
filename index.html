@@ -1579,7 +1579,7 @@ function cashView(){
     </div>`;
 }
 
-
+async function deleteCash(id){
   if(!confirm("¿Eliminar este movimiento de Caja? Esta acción cambiará el balance. Continúa solo si el registro es incorrecto o de prueba.")){
     return;
   }
