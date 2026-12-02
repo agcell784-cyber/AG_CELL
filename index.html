@@ -65,10 +65,69 @@ function renderApp(){const p=state.profile||{};document.getElementById("app").in
 <header><div class="logo">${p.logo_url||p.logo_path?`<img src="${esc(p.logo_url||p.logo_path)}" style="width:44px;height:44px;border-radius:12px;object-fit:cover">`:"AG"}</div><div class="headtext"><b>${esc(p.shop_name||"AG_CELL Servicio Técnico")}</b><small>${esc(p.subtitle||"La tecnología merece una segunda oportunidad")}</small></div><button class="ghost" onclick="signOut()">Salir</button></header>
 <nav>${["inicio","equipos","ordenes","inventario","caja","config"].map(x=>`<button class="${state.tab===x?"active":""}" onclick="state.tab='${x}';renderApp()">${({inicio:"Inicio",equipos:"Equipos",ordenes:"Órdenes",inventario:"Inventario",caja:"Caja",config:"Configuración"})[x]}</button>`).join("")}</nav><main id="main"></main>`;
 if(state.tab==="inicio")home();if(state.tab==="equipos")devicesView();if(state.tab==="ordenes")ordersView();if(state.tab==="inventario")inventoryView();if(state.tab==="caja")cashView();if(state.tab==="config")configView()}
-function home(){const inc=state.cash.filter(x=>x.type==="income").reduce((a,x)=>a+Number(x.value),0),exp=state.cash.filter(x=>x.type==="expense").reduce((a,x)=>a+Number(x.value),0),active=state.orders.filter(x=>!["Entregado","Cancelado"].includes(x.status)).length;
-$("main").innerHTML=`<h2>Panel</h2><div class="grid"><div class="card stat"><small>Ingresos</small><b>${money(inc)}</b></div><div class="card stat"><small>Gastos</small><b>${money(exp)}</b></div><div class="card stat"><small>TOTAL</small><b>${money(inc-exp)}</b></div><div class="card stat"><small>Órdenes activas</small><b>${active}</b></div></div>
-<div class="two"><div class="card"><h3>Estado de sincronización</h3><p class="ok">● ${state.cloud?"Conectado a Supabase":"Modo local"}</p><p class="small muted">La información se guarda en la nube cuando hay sesión y conexión.</p></div><div class="card"><h3>Acciones rápidas</h3><div class="actions"><button onclick="newDevice()">+ Recibir equipo</button><button class="ghost" onclick="newCash('income')">+ Ingreso</button><button class="ghost" onclick="newCash('expense')">+ Gasto</button></div></div></div>`}
-async function newCash(type){
+
+function home(){
+  const inc=state.cash
+    .filter(x=>x.type==="income")
+    .reduce((a,x)=>a+Number(x.value),0);
+
+  const costs=(state.repairCosts||[])
+    .reduce((a,x)=>a+Number(x.quantity||0)*Number(x.unit_cost||0),0);
+
+const exp=state.cash
+  .filter(x=>x.type==="expense")
+  .reduce((a,x)=>a+Number(x.value),0);
+
+const profit=inc-costs-exp;
+  const active=state.orders.filter(
+    x=>!["Entregado","Cancelado"].includes(x.status)
+  ).length;
+
+  $("main").innerHTML=`
+    <h2>Panel</h2>
+
+    <div class="grid">
+      <div class="card stat">
+        <small>Ingresos recibidos</small>
+        <b>${money(inc)}</b>
+      </div>
+
+      <div class="card stat">
+        <small>Costos de reparación</small>
+        <b>${money(costs)}</b>
+      </div>
+
+      <div class="card stat">
+        <small>Ganancia real</small>
+        <b>${money(profit)}</b>
+      </div>
+
+      <div class="card stat">
+        <small>Órdenes activas</small>
+        <b>${active}</b>
+      </div>
+    </div>
+
+    <div class="two">
+      <div class="card">
+        <h3>Estado de sincronización</h3>
+        <p class="ok">● ${state.cloud?"Conectado a Supabase":"Modo local"}</p>
+        <p class="small muted">
+          La información se guarda en la nube cuando hay sesión y conexión.
+        </p>
+      </div>
+
+      <div class="card">
+        <h3>Acciones rápidas</h3>
+        <div class="actions">
+          <button onclick="newDevice()">+ Recibir equipo</button>
+          <button class="ghost" onclick="newCash('income')">+ Ingreso</button>
+          <button class="ghost" onclick="newCash('expense')">+ Gasto</button>
+        </div>
+      </div>
+    </div>`;
+}
+
   const tipo=type==="income"?"Ingreso":"Gasto";
 
   const valor=prompt("Valor del "+tipo+":");
@@ -1481,9 +1540,21 @@ async function deleteInventory(id){
  state.inventory=(state.inventory||[]).filter(x=>x.id!==id);saveCache();inventoryView();toast("Artículo eliminado");
 }
 
+
 function cashView(){
-  const inc=state.cash.filter(x=>x.type==="income").reduce((a,x)=>a+Number(x.value),0);
-  const exp=state.cash.filter(x=>x.type==="expense").reduce((a,x)=>a+Number(x.value),0);
+  const inc=state.cash
+    .filter(x=>x.type==="income")
+    .reduce((a,x)=>a+Number(x.value),0);
+
+  const exp=state.cash
+    .filter(x=>x.type==="expense")
+    .reduce((a,x)=>a+Number(x.value),0);
+
+  const costs=(state.repairCosts||[])
+    .reduce((a,x)=>a+Number(x.quantity||0)*Number(x.unit_cost||0),0);
+
+  const totalExpenses=exp+costs;
+  const balance=inc-totalExpenses;
 
   $("main").innerHTML=`
     <div class="card">
@@ -1494,12 +1565,22 @@ function cashView(){
           <button class="danger" onclick="newCash('expense')">+ Gasto</button>
         </div>
       </div>
-      <p>Ingresos: <b>${money(inc)}</b> · Gastos: <b>${money(exp)}</b> · Balance: <b>${money(inc-exp)}</b></p>
+
+      <p>Ingresos recibidos: <b>${money(inc)}</b></p>
+      <p>Costos de reparación: <b>${money(costs)}</b></p>
+      <p>Otros gastos: <b>${money(exp)}</b></p>
+      <p>Gastos totales: <b>${money(totalExpenses)}</b></p>
+      <p>Balance real: <b>${money(balance)}</b></p>
     </div>
+
     <div class="card scroll">
+      <h3>Movimientos de dinero</h3>
       <table>
         <thead>
-          <tr><th>Fecha</th><th>Tipo</th><th>Valor</th><th>Método</th><th>Concepto</th><th>Acción</th></tr>
+          <tr>
+            <th>Fecha</th><th>Tipo</th><th>Valor</th>
+            <th>Método</th><th>Concepto</th><th>Acción</th>
+          </tr>
         </thead>
         <tbody>
           ${state.cash.map(x=>`
@@ -1509,13 +1590,44 @@ function cashView(){
               <td>${money(x.value)}</td>
               <td>${esc(x.method)}</td>
               <td>${esc(x.concept)}</td>
-              <td><button class="danger" onclick="deleteCash('${x.id}')">Eliminar</button></td>
+              <td>
+                <button class="danger" onclick="deleteCash('${x.id}')">Eliminar</button>
+              </td>
             </tr>
           `).join("")||"<tr><td colspan=6>No hay movimientos.</td></tr>"}
         </tbody>
       </table>
+    </div>
+
+    <div class="card scroll">
+      <h3>Detalle de costos de reparación</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Equipo</th><th>Concepto</th>
+            <th>Cantidad</th><th>Costo unitario</th><th>Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${(state.repairCosts||[]).map(x=>{
+            const d=state.devices.find(v=>v.id===x.device_id)||{};
+            const qty=Number(x.quantity||0);
+            const unit=Number(x.unit_cost||0);
+            return `
+              <tr>
+                <td>${esc(d.customer_name||"Cliente")} - ${esc(d.model||"Equipo")}</td>
+                <td>${esc(x.description||"Costo")}</td>
+                <td>${qty}</td>
+                <td>${money(unit)}</td>
+                <td>${money(qty*unit)}</td>
+              </tr>
+            `;
+          }).join("")||"<tr><td colspan=5>No hay costos registrados.</td></tr>"}
+        </tbody>
+      </table>
     </div>`;
 }
+
 async function deleteCash(id){
   const movimiento=state.cash.find(x=>x.id===id);
   if(!movimiento){
