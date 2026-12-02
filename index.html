@@ -1550,10 +1550,96 @@ function previewLogo(){const file=$("p_logo_file")?.files?.[0];if(!file)return;c
 async function changePin(){const old=prompt("PIN actual");if(await hashPin(old||"")!==localStorage.getItem(PINKEY)){toast("PIN actual incorrecto",true);return}const p=prompt("Nuevo PIN (4 a 8 dígitos)");if(!validPin(p||"")){toast("PIN inválido",true);return}localStorage.setItem(PINKEY,await hashPin(p));toast("PIN cambiado")}
 function photoInput(deviceId){const i=document.createElement("input");i.type="file";i.accept="image/*";i.multiple=true;i.onchange=()=>uploadPhotos(deviceId,[...i.files]);i.click()}
 async function uploadPhotos(deviceId,files){for(const file of files.slice(0,8)){if(file.size>3*1024*1024){toast("Una foto supera 3 MB",true);continue}const path=`${state.session.user.id}/${deviceId}/${crypto.randomUUID()}.${(file.name.split(".").pop()||"jpg").toLowerCase()}`;const {error}=await sb.storage.from("agcell-photos").upload(path,file,{upsert:false});if(error){toast(error.message,true);continue}const rec={id:crypto.randomUUID(),user_id:state.session.user.id,device_id:deviceId,storage_path:path,caption:"",created_at:new Date().toISOString(),url:""};const {error:e}=await sb.from("device_photos").insert({id:rec.id,user_id:rec.user_id,device_id:rec.device_id,storage_path:rec.storage_path,caption:""});if(e){toast(e.message,true);continue}const signed=await sb.storage.from("agcell-photos").createSignedUrl(path,3600);rec.url=signed.data?.signedUrl||"";state.photos.push(rec)}saveCache();listDevices();toast("Fotos subidas")}
-async function loadCloud(){if(!state.session)return;const uid=state.session.user.id;const [p,d,o,c,ph,inv,rc]=await Promise.all([sb.from("business_profile").select("*").eq("user_id",uid).maybeSingle(),sb.from("devices").select("*").eq("user_id",uid).order("updated_at",{ascending:false}),sb.from("repair_cost_items").select("*").eq("user_id",uid).order("created_at",{ascending:false}),sb.from("orders").select("*").eq("user_id",uid).order("updated_at",{ascending:false}),sb.from("cash_entries").select("*").eq("user_id",uid).order("created_at",{ascending:false}),sb.from("device_photos").select("*").eq("user_id",uid).order("created_at",{ascending:false}),sb.from("inventory_items").select("*").eq("user_id",uid).order("updated_at",{ascending:false})]);for(const x of [p,d,o,c,ph])if(x.error){toast(x.error.message,true);return}if(inv.error && !/inventory_items|does not exist|schema cache/i.test(inv.error.message)){toast(inv.error.message,true);return}state.profile=p.data;
-if(state.profile?.logo_path){const signedLogo=await sb.storage.from("agcell-photos").createSignedUrl(state.profile.logo_path,60*60*24*7);state.profile.logo_url=signedLogo.data?.signedUrl||""}
-state.devices=d.data||[];state.orders=o.data||[];state.cash=c.data||[];state.inventory=inv.error?[]:(inv.data||[]);state.repairCosts=rc.error?[]:(rc.data||[]);state.photos=[];for(const x of (ph.data||[])){const signed=await sb.storage.from("agcell-photos").createSignedUrl(x.storage_path,3600);state.photos.push({...x,url:signed.data?.signedUrl||""})}saveCache()}
-async function signOut(){await sb.auth.signOut();sessionStorage.removeItem("agcell_unlocked");location.reload()}
+async function loadCloud(){
+  if(!state.session)return;
+
+  const uid=state.session.user.id;
+
+  const [p,d,o,c,ph,inv,rc]=await Promise.all([
+    sb.from("business_profile")
+      .select("*")
+      .eq("user_id",uid)
+      .maybeSingle(),
+
+    sb.from("devices")
+      .select("*")
+      .eq("user_id",uid)
+      .order("updated_at",{ascending:false}),
+
+    sb.from("orders")
+      .select("*")
+      .eq("user_id",uid)
+      .order("updated_at",{ascending:false}),
+
+    sb.from("cash_entries")
+      .select("*")
+      .eq("user_id",uid)
+      .order("created_at",{ascending:false}),
+
+    sb.from("device_photos")
+      .select("*")
+      .eq("user_id",uid)
+      .order("created_at",{ascending:false}),
+
+    sb.from("inventory_items")
+      .select("*")
+      .eq("user_id",uid)
+      .order("updated_at",{ascending:false}),
+
+    sb.from("repair_cost_items")
+      .select("*")
+      .eq("user_id",uid)
+      .order("created_at",{ascending:false})
+  ]);
+
+  for(const x of [p,d,o,c,ph]){
+    if(x.error){
+      toast(x.error.message,true);
+      return;
+    }
+  }
+
+  if(inv.error && !/inventory_items|does not exist|schema cache/i.test(inv.error.message)){
+    toast(inv.error.message,true);
+    return;
+  }
+
+  if(rc.error && !/repair_cost_items|does not exist|schema cache/i.test(rc.error.message)){
+    toast(rc.error.message,true);
+    return;
+  }
+
+  state.profile=p.data;
+
+  if(state.profile?.logo_path){
+    const signedLogo=await sb.storage
+      .from("agcell-photos")
+      .createSignedUrl(state.profile.logo_path,60*60*24*7);
+
+    state.profile.logo_url=signedLogo.data?.signedUrl||"";
+  }
+
+  state.devices=d.data||[];
+  state.orders=o.data||[];
+  state.cash=c.data||[];
+  state.inventory=inv.error?[]:(inv.data||[]);
+  state.repairCosts=rc.error?[]:(rc.data||[]);
+
+  state.photos=[];
+
+  for(const x of (ph.data||[])){
+    const signed=await sb.storage
+      .from("agcell-photos")
+      .createSignedUrl(x.storage_path,3600);
+
+    state.photos.push({
+      ...x,
+      url:signed.data?.signedUrl||""
+    });
+  }
+
+  saveCache();
+}
 async function boot(){
   loadCache();
 
