@@ -66,6 +66,7 @@ function renderApp(){const p=state.profile||{};document.getElementById("app").in
 <nav>${["inicio","equipos","ordenes","inventario","caja","config"].map(x=>`<button class="${state.tab===x?"active":""}" onclick="state.tab='${x}';renderApp()">${({inicio:"Inicio",equipos:"Equipos",ordenes:"Órdenes",inventario:"Inventario",caja:"Caja",config:"Configuración"})[x]}</button>`).join("")}</nav><main id="main"></main>`;
 if(state.tab==="inicio")home();if(state.tab==="equipos")devicesView();if(state.tab==="ordenes")ordersView();if(state.tab==="inventario")inventoryView();if(state.tab==="caja")cashView();if(state.tab==="config")configView()}
 
+
 function home(){
   const inc=state.cash
     .filter(x=>x.type==="income")
@@ -74,41 +75,58 @@ function home(){
   const costs=(state.repairCosts||[])
     .reduce((a,x)=>a+Number(x.quantity||0)*Number(x.unit_cost||0),0);
 
-const exp=state.cash
-  .filter(x=>x.type==="expense")
-  .reduce((a,x)=>a+Number(x.value),0);
+  const exp=state.cash
+    .filter(x=>x.type==="expense")
+    .reduce((a,x)=>a+Number(x.value),0);
 
-const profit=inc-costs-exp;
+  const profit=inc-costs-exp;
+
   const active=state.orders.filter(
     x=>!["Entregado","Cancelado"].includes(x.status)
   ).length;
 
+  const pendientes=state.orders.reduce((a,o)=>{
+    return a+Math.max(0,Number(o.total||0)-Number(o.deposit||0));
+  },0);
+
   $("main").innerHTML=`
-    <h2>Panel</h2>
+    <h2>Panel AG_CELL</h2>
 
     <div class="grid">
-      <div class="card stat">
+
+      <div class="card stat" style="background:#1d4ed8;color:white">
+        <div style="font-size:25px">💰</div>
         <small>Ingresos recibidos</small>
-        <b>${money(inc)}</b>
+        <b style="font-size:23px">${money(inc)}</b>
       </div>
 
-      <div class="card stat">
+      <div class="card stat" style="background:#ea580c;color:white">
+        <div style="font-size:25px">🔧</div>
         <small>Costos de reparación</small>
-        <b>${money(costs)}</b>
+        <b style="font-size:23px">${money(costs)}</b>
       </div>
 
-      <div class="card stat">
+      <div class="card stat" style="background:#16a34a;color:white">
+        <div style="font-size:25px">📈</div>
         <small>Ganancia real</small>
-        <b>${money(profit)}</b>
+        <b style="font-size:23px">${money(profit)}</b>
       </div>
 
-     <div class="card stat" 
-     onclick="state.tab='ordenes';render()"
-     style="cursor:pointer">
-  <small>Órdenes activas</small>
-  <b>${active}</b>
-  <small class="muted">Toca aquí para ver los equipos pendientes</small>
-</div>
+      <div class="card stat"
+        onclick="state.tab='ordenes';render()"
+        style="cursor:pointer;background:#7c3aed;color:white">
+        <div style="font-size:25px">📱</div>
+        <small>Órdenes activas</small>
+        <b style="font-size:23px">${active}</b>
+        <small style="color:white">Toca aquí para ver los equipos pendientes</small>
+      </div>
+
+      <div class="card stat" style="background:#dc2626;color:white">
+        <div style="font-size:25px">⏳</div>
+        <small>Dinero por cobrar</small>
+        <b style="font-size:23px">${money(pendientes)}</b>
+      </div>
+
     </div>
 
     <div class="two">
@@ -130,6 +148,7 @@ const profit=inc-costs-exp;
       </div>
     </div>`;
 }
+
 async function newCash(type){
   const tipo=type==="income"?"Ingreso":"Gasto";
 
