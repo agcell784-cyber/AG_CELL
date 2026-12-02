@@ -589,15 +589,24 @@ function ordersView(filtro="Todas"){
         <h2>${money(pendientes)}</h2>
       </div>
 
-      <div class="actions">
-        ${filtros.map(f=>`
-          <button
-            class="${filtro===f?"good":"ghost"}"
-            onclick="ordersView('${f}')">
-            ${f}
-          </button>
-        `).join("")}
-      </div>
+     <div class="actions">
+  ${filtros.map(f=>`
+    <button
+      class="${filtro===f?"good":"ghost"}"
+      style="border:0;color:white;background:${
+        f==="Todas"?"#2563eb":
+        f==="Recibido"?"#64748b":
+        f==="En reparación"?"#f97316":
+        f==="Listo"?"#16a34a":
+        f==="Entregado"?"#1d4ed8":
+        f==="Por pagar"?"#dc2626":
+        "#475569"
+      }"
+      onclick="ordersView('${f}')">
+      ${f}
+    </button>
+  `).join("")}
+</div>
 
       <p class="small muted">
         Mostrando: ${filtro}
